@@ -1,0 +1,66 @@
+name: Build Atlas-HO
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-ho-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Atlas-HO
+        uses: actions/checkout@v4
+        with:
+          path: overlay
+
+      - name: Checkout GameHelper2 upstream
+        uses: actions/checkout@v4
+        with:
+          repository: MordWraith/Gamehelper
+          ref: 57a19404d8e39351ad9a43d9dc42e41ad76cd455
+          path: upstream
+
+      - name: Prepare isolated plugin project
+        shell: pwsh
+        run: |
+          $target = "upstream/Plugins/Atlas-HO"
+          New-Item -ItemType Directory -Force $target | Out-Null
+          Copy-Item overlay/*.cs $target/ -Force
+          Copy-Item overlay/Atlas-HO.csproj "$target/Atlas-HO.csproj" -Force
+          Copy-Item overlay/json "$target/json" -Recurse -Force
+          Copy-Item overlay/Localization "$target/Localization" -Recurse -Force
+          Copy-Item upstream/Plugins/Atlas/icons "$target/icons" -Recurse -Force
+          Copy-Item upstream/Plugins/Atlas/fonts "$target/fonts" -Recurse -Force
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build GameHelper
+        run: dotnet build upstream/GameHelper/GameHelper.csproj --configuration Release
+
+      - name: Build Atlas-HO
+        run: dotnet build upstream/Plugins/Atlas-HO/Atlas-HO.csproj --configuration Release
+
+      - name: Publish plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-HO
+          path: |
+            upstream/Plugins/Atlas-HO/bin/Release/net10.0-windows/win-x64/Atlas-HO.dll
+            upstream/Plugins/Atlas-HO/bin/Release/net10.0-windows/win-x64/Atlas-HO.pdb
+            upstream/Plugins/Atlas-HO/bin/Release/net10.0-windows/win-x64/json/**
+            upstream/Plugins/Atlas-HO/bin/Release/net10.0-windows/win-x64/icons/**
+            upstream/Plugins/Atlas-HO/bin/Release/net10.0-windows/win-x64/fonts/**
+            upstream/Plugins/Atlas-HO/bin/Release/net10.0-windows/win-x64/Localization/**
+          if-no-files-found: error
+          retention-days: 30
