@@ -983,7 +983,12 @@ namespace Atlas
                         // Content routes carry their own colour/thickness/hop-limit; search takes
                         // precedence over a content match on the same node.
                         bool contentRoute = targetContent && !shouldDrawSearch;
-                        pointerRoute = contentRoute && Settings.ShowOffscreenContentPointer;
+                        // Off-screen pointers are intentionally limited to Find Maps and the built-in
+                        // Expedition Mods (Ancient modifiers) content group. Other content groups and
+                        // Unique / Lineage / Arbiter routes keep their route lines without edge pointers.
+                        pointerRoute = contentRoute
+                            && string.Equals(contentGroup?.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)
+                            && Settings.ShowOffscreenContentPointer;
                         uint lineColor = shouldDrawSearch ? SearchLineColor
                             : contentRoute ? ImGuiHelper.Color(contentEntry.LineColor)
                             : targetUnique ? UniqueLineColor
