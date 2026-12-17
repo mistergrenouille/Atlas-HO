@@ -378,11 +378,19 @@
         // Returns false when the group was deleted this frame.
         private bool DrawContentGroupBody(ContentGroupSettings grp, int gi)
         {
-            bool drawPaths = grp.DrawPaths;
-            if (ImGui.Checkbox($"{this.L("atlas.draw_paths", "Draw paths")}##CG{gi}", ref drawPaths))
-                grp.DrawPaths = drawPaths;
-            ImGuiHelper.ToolTip(this.L("atlas.draw_paths_hint", "Master switch for this group: when off, no route is drawn for any of its content, " +
-                "but each entry keeps its own 'route' checkbox unchanged."));
+            bool individualRoutes = string.Equals(grp.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase);
+            if (!individualRoutes)
+            {
+                bool drawPaths = grp.DrawPaths;
+                if (ImGui.Checkbox($"{this.L("atlas.draw_paths", "Draw paths")}##CG{gi}", ref drawPaths))
+                    grp.DrawPaths = drawPaths;
+                ImGuiHelper.ToolTip(this.L("atlas.draw_paths_hint", "Master switch for this group: when off, no route is drawn for any of its content, " +
+                    "but each entry keeps its own 'route' checkbox unchanged."));
+            }
+            else
+            {
+                Hint("atlas.ancient_mods_hint", "Each checked Ancient modifier is routed independently.");
+            }
 
             ImGui.SameLine();
             ImGui.SetNextItemWidth(160);
@@ -401,7 +409,7 @@
                 DrawAddToGroupCombos(grp, gi);
             }
 
-            ImGui.BeginDisabled(!grp.DrawPaths);
+            ImGui.BeginDisabled(!individualRoutes && !grp.DrawPaths);
             for (int ci = 0; ci < grp.Contents.Count; ci++)
             {
                 if (!DrawContentEntryRow(grp, gi, ci))
@@ -556,9 +564,14 @@
                 }
                 if (ImGui.BeginTabItem(this.Loc.Title("atlas.tab.expedition", "Expedition", "atlas_tab_expedition")))
                 {
-                    DrawLockedGroups(ExpeditionMapsGroupKey, ExpeditionModsGroupKey);
-                    ImGui.Checkbox(this.L("atlas.hide_sea_without_mod", "Hide sea maps without a selected mod"), ref Settings.HideSeaMapsWithoutMod);
-                    Hint("atlas.hide_sea_without_mod_hint", "While any Expedition mod above is ticked, Ocean maps that don't carry one get no label.");
+                    DrawLockedGroups(ExpeditionMapsGroupKey);
+                    ImGui.EndTabItem();
+                }
+                if (ImGui.BeginTabItem(this.Loc.Title("atlas.tab.ancient", "Ancient modifiers", "atlas_tab_ancient")))
+                {
+                    DrawLockedGroups(ExpeditionModsGroupKey);
+                    ImGui.Checkbox(this.L("atlas.hide_sea_without_mod", "Hide sea maps without a selected Ancient modifier"), ref Settings.HideSeaMapsWithoutMod);
+                    Hint("atlas.hide_sea_without_mod_hint", "While any Ancient modifier is selected, Ocean maps that don't carry one get no label.");
                     ImGui.EndTabItem();
                 }
                 if (ImGui.BeginTabItem(this.Loc.Title("atlas.tab.citadels", "Citadels & Halls", "atlas_tab_citadels")))
