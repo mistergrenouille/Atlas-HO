@@ -987,9 +987,7 @@ namespace Atlas
                         // Off-screen pointers are intentionally limited to Find Maps and the built-in
                         // Expedition Mods (Ancient modifiers) content group. Other content groups and
                         // Unique / Lineage / Arbiter routes keep their route lines without edge pointers.
-                        pointerRoute = (targetFindContent || (contentRoute
-                            && string.Equals(contentGroup?.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)))
-                            && Settings.ShowOffscreenContentPointer;
+                        pointerRoute = targetFindContent && Settings.ShowOffscreenContentPointer;
                         uint lineColor = shouldDrawSearch ? SearchLineColor
                             : contentRoute ? ImGuiHelper.Color(contentEntry.LineColor)
                             : targetUnique ? UniqueLineColor
@@ -3041,14 +3039,6 @@ namespace Atlas
 
             // Expedition mods seed the group master OFF: its routes are a deliberate "I am farming
             // this today" choice. The off-screen markers ride on the same master switch.
-            EnsureLockedGroup(ExpeditionModsGroupKey, ExpeditionModsGroupName, 1.5f,
-                System.Array.ConvertAll(BuiltInExpeditionMods, e => ("stat:" + e.Stat, e.Color, e.On, e.Hops)),
-                seedDrawPaths: true, legacy: null);
-            // Ancient modifiers are individually selectable; normalize the old group master so
-            // existing configurations with it disabled still activate their checked modifiers.
-            var ancientGroup = Settings.ContentGroups.Find(g => string.Equals(g.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase));
-            if (ancientGroup != null)
-                ancientGroup.DrawPaths = true;
             EnsureLockedGroup(ExpeditionMapsGroupKey, "Expedition maps", 1.5f, ExpeditionMapTargets, seedDrawPaths: true, legacy);
             EnsureLockedGroup(CitadelGroupKey, "Citadels & Halls", 1.5f, CitadelTargets, seedDrawPaths: true, legacy);
             EnsureLockedGroup(UniqueGroupKey, "Unique maps", 1.5f, UniqueTargets, seedDrawPaths: true, legacy);
@@ -3062,12 +3052,11 @@ namespace Atlas
             // Locked groups first, in preset order; user groups keep their relative order below them.
             int Rank(ContentGroupSettings g) => g.Key switch
             {
-                ExpeditionModsGroupKey => 0,
-                ExpeditionMapsGroupKey => 1,
-                CitadelGroupKey => 2,
-                UniqueGroupKey => 3,
-                LineageGroupKey => 4,
-                RitualGroupKey => 5,
+                ExpeditionMapsGroupKey => 0,
+                CitadelGroupKey => 1,
+                UniqueGroupKey => 2,
+                LineageGroupKey => 3,
+                RitualGroupKey => 4,
                 _ => 6,
             };
             var ordered = new List<ContentGroupSettings>(Settings.ContentGroups);
@@ -6125,8 +6114,8 @@ namespace Atlas
             var contentNames = nd.ContentNames;
             foreach (var grp in Settings.ContentGroups)
             {
-                if ((!grp.DrawPaths && !string.Equals(grp.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase))
-                    || grp.Contents is not { Count: > 0 })
+                if (string.Equals(grp.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)
+                    || !grp.DrawPaths || grp.Contents is not { Count: > 0 })
                     continue;
                 foreach (var entry in grp.Contents)
                 {
