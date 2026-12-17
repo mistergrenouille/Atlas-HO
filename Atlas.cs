@@ -321,6 +321,13 @@ namespace Atlas
         private static readonly Dictionary<IntPtr, Vector2> parentOffsetCache = new();
 
 
+        // Atlas-HO is an alternate build of Atlas, not an additional overlay.
+        // Declare the conflict here so GH2 disables either plugin when the other is enabled.
+        public override IReadOnlyCollection<string> ConflictsWith => new[] { "Atlas" };
+
+        // If both were persisted as enabled, prefer this diagnostic build at startup.
+        public override int ConflictPriority => 1;
+
         public override void OnDisable()
         {
             DiagnosticLog("OnDisable entered.");
