@@ -572,7 +572,9 @@ namespace Atlas
                     .ToList();
             }
             bool wantContentRoute = Settings.ContentGroups is { Count: > 0 }
-                && Settings.ContentGroups.Any(g => g.DrawPaths && g.Contents.Any(c => c.DrawPath));
+                && Settings.ContentGroups.Any(g => g.Contents != null
+                    && g.Contents.Any(c => c.DrawPath
+                        && (string.Equals(g.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase) || g.DrawPaths)));
 
             // When every node state is hidden and nothing searches/routes to a node, no node is ever
             // drawn — so reading per-node data this frame would be wasted work. Skip the read + draw.
@@ -2447,7 +2449,7 @@ namespace Atlas
         {
             foreach (var g in Settings.ContentGroups)
                 if (string.Equals(g.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase))
-                    return g.DrawPaths && g.Contents.Exists(e => e.DrawPath);
+                    return g.Contents.Exists(e => e.DrawPath);
             return false;
         }
 
@@ -3055,6 +3057,11 @@ namespace Atlas
             EnsureLockedGroup(ExpeditionModsGroupKey, ExpeditionModsGroupName, 1.5f,
                 System.Array.ConvertAll(BuiltInExpeditionMods, e => ("stat:" + e.Stat, e.Color, e.On, e.Hops)),
                 seedDrawPaths: true, legacy: null);
+            // Ancient modifiers are individually selectable; normalize the old group master so
+            // existing configurations with it disabled still activate their checked modifiers.
+            var ancientGroup = Settings.ContentGroups.Find(g => string.Equals(g.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase));
+            if (ancientGroup != null)
+                ancientGroup.DrawPaths = true;
             EnsureLockedGroup(ExpeditionMapsGroupKey, "Expedition maps", 1.5f, ExpeditionMapTargets, seedDrawPaths: true, legacy);
             EnsureLockedGroup(CitadelGroupKey, "Citadels & Halls", 1.5f, CitadelTargets, seedDrawPaths: true, legacy);
             EnsureLockedGroup(UniqueGroupKey, "Unique maps", 1.5f, UniqueTargets, seedDrawPaths: true, legacy);
@@ -6131,7 +6138,8 @@ namespace Atlas
             var contentNames = nd.ContentNames;
             foreach (var grp in Settings.ContentGroups)
             {
-                if (!grp.DrawPaths || grp.Contents is not { Count: > 0 })
+                if ((!grp.DrawPaths && !string.Equals(grp.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase))
+                    || grp.Contents is not { Count: > 0 })
                     continue;
                 foreach (var entry in grp.Contents)
                 {
