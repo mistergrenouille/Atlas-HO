@@ -25,6 +25,22 @@ namespace Atlas
 
     public sealed partial class Atlas : PCore<AtlasSettings>
     {
+        private static readonly object DiagnosticLock = new object();
+        private long diagnosticDrawCount;
+        private long lastDiagnosticDrawLog;
+
+        private static void DiagnosticLog(string message)
+        {
+            try
+            {
+                lock (DiagnosticLock)
+                {
+                    var path = Path.Combine(AppContext.BaseDirectory, "Atlas-HO-diagnostic.log");
+                    File.AppendAllText(path, $"[{DateTime.UtcNow:O}] {message}{Environment.NewLine}");
+                }
+            }
+            catch { }
+        }
         private const uint SearchLineColor = 0xFFFFFFFF;   // white  — routes to search hits
         private const uint UniqueLineColor = 0xFFFF00FF;   // magenta — routes to unique maps
         private const uint LineageLineColor = 0xFF00E000;  // green  — routes to 'lineage' maps
@@ -307,30 +323,51 @@ namespace Atlas
 
         public override void OnDisable()
         {
-            UniversalFont.Restore();
-            CloseAndResetHandle();
+            DiagnosticLog("OnDisable entered.");
+            try
+            {
+                UniversalFont.Restore();
+                CloseAndResetHandle();
+                DiagnosticLog("OnDisable completed.");
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLog("OnDisable exception: " + ex);
+                throw;
+            }
         }
 
         public override void OnEnable(bool isGameOpened)
         {
-            if (File.Exists(SettingPathname))
+            DiagnosticLog($"OnEnable entered. isGameOpened={isGameOpened}; DllDirectory={DllDirectory}; SettingsPathname={SettingPathname}");
+            try
             {
-                var content = File.ReadAllText(SettingPathname);
-                var serializerSettings = new JsonSerializerSettings { ObjectCreationHandling = ObjectCreationHandling.Replace };
-                Settings = JsonConvert.DeserializeObject<AtlasSettings>(content, serializerSettings);
+                if (File.Exists(SettingPathname))
+                {
+                    var content = File.ReadAllText(SettingPathname);
+                    var serializerSettings = new JsonSerializerSettings { ObjectCreationHandling = ObjectCreationHandling.Replace };
+                    Settings = JsonConvert.DeserializeObject<AtlasSettings>(content, serializerSettings);
+                }
+
+                LoadMapGroups();
+                LoadBiomeMap();
+                LoadContentMap();
+                LoadMapContent();
+                LoadExpeditionMods();
+                LoadMaps();
+                LoadMapRatings();
+                EnsureBuiltInContentGroups();
+
+                if (Settings.UniversalFont)
+                    UniversalFont.Apply(DllDirectory);
+
+                DiagnosticLog("OnEnable completed successfully.");
             }
-
-            LoadMapGroups();
-            LoadBiomeMap();
-            LoadContentMap();
-            LoadMapContent();
-            LoadExpeditionMods();
-            LoadMaps();
-            LoadMapRatings();
-            EnsureBuiltInContentGroups();
-
-            if (Settings.UniversalFont)
-                UniversalFont.Apply(DllDirectory);
+            catch (Exception ex)
+            {
+                DiagnosticLog("OnEnable exception: " + ex);
+                throw;
+            }
         }
 
         public override void SaveSettings()
@@ -435,9 +472,22 @@ namespace Atlas
         public override void DrawUI()
         {
             long t0 = Stopwatch.GetTimestamp();
+            diagnosticDrawCount++;
+            var now = Stopwatch.GetTimestamp();
+            if (lastDiagnosticDrawLog == 0 || Stopwatch.GetElapsedTime(lastDiagnosticDrawLog, now).TotalSeconds >= 5)
+            {
+                lastDiagnosticDrawLog = now;
+                DiagnosticLog($"DrawUI is running. Calls={diagnosticDrawCount}; foreground={Core.Process.Foreground}; process={Process.GetCurrentProcess().ProcessName}");
+            }
+
             try
             {
                 this.DrawUIInner();
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLog("DrawUI exception: " + ex);
+                throw;
             }
             finally
             {
