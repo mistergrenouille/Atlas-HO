@@ -240,6 +240,9 @@
                 filtering
                     ? this.LF("atlas.find.found", "{0} maps found", findFoundMaps)
                     : this.LF("atlas.find.open_maps", "{0} maps not completed on this Atlas", findOpenMaps));
+            ImGui.Checkbox(this.L("atlas.find.additive", "Show other Atlas overlays alongside Find Maps"), ref Settings.FindMapsAdditive);
+            Hint("atlas.find.additive_hint",
+                "On: matching maps are highlighted while other Atlas information (Citadels, routes, etc.) stays visible. Off: only maps matching the search are shown.");
             Hint("atlas.find.hint",
                 "Click a content type to show only the maps that have it (several = maps with all of them); click again to remove it. Counts skip completed maps.");
 
