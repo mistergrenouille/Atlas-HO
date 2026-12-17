@@ -875,8 +875,9 @@ namespace Atlas
                     bool searchHit = doSearch
                         && (!doTextSearch || NodeMatchesTerms(mapName, nd.ContentNames, searchList))
                         && MatchesFindContents(nd.ContentNames);
-                    // Find Maps is additive: keep normal Atlas nodes and independently enabled
-                    // route targets visible; only matching nodes receive the search route/highlight.
+                    // Exclusive mode restores the original behavior: omit every node that does not match Find Maps.
+                    if (doSearch && !Settings.FindMapsAdditive && !searchHit)
+                        continue;
 
                     bool completed = nd.State == AtlasNodeState.CompletedBase;
                     bool available = nd.State == AtlasNodeState.AccessibleNow;
