@@ -1175,13 +1175,13 @@ namespace Atlas
                             int nodeHops = HopsFromAccessible(nd.GridPosition, accessibleCameFrom, accessibleSet);
                             if (nodeHops >= 0)
                             {
-                                foreach (var group in Settings.ContentGroups)
+                                foreach (var candidateGroup in Settings.ContentGroups)
                                 {
-                                    if (!string.Equals(group.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)
-                                        || !group.DrawPaths || group.Contents is not { Count: > 0 })
+                                    if (!string.Equals(candidateGroup.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)
+                                        || !candidateGroup.DrawPaths || candidateGroup.Contents is not { Count: > 0 })
                                         continue;
 
-                                    foreach (var entry in group.Contents)
+                                    foreach (var entry in candidateGroup.Contents)
                                     {
                                         if (!entry.DrawPath || string.IsNullOrEmpty(entry.Match)
                                             || !entry.Match.StartsWith(StatMatchPrefix, StringComparison.OrdinalIgnoreCase)
