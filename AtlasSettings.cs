@@ -26,6 +26,9 @@ namespace Atlas
 
         public string SearchQuery = string.Empty;
 
+        // True keeps other Atlas overlays visible alongside Find Maps matches; false restores exclusive filtering.
+        public bool FindMapsAdditive = true;
+
         // "Find maps" content picker (canonical English content names): only maps carrying ALL of
         // them are shown/routed, like a search. Replace so a saved list doesn't append to the default.
         [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
