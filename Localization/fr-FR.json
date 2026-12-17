@@ -103,7 +103,7 @@
   "atlas.show_connections": "Afficher les connexions des nœuds",
   "atlas.show_connections_hint": "Trace le graphe de connexions de l'atlas — une ligne discrète le long de chaque arête entre nœuds de carte adjacents, sous les libellés et les itinéraires.",
   "atlas.connection_color": "Couleur des connexions",
-  "atlas.connection_thickness": "Épaisseur des connexions"
-  ,"atlas.find.additive": "Afficher les autres éléments de l’Atlas avec Find Maps",
+  "atlas.connection_thickness": "Épaisseur des connexions",
+  "atlas.find.additive": "Afficher les autres éléments de l’Atlas avec Find Maps",
   "atlas.find.additive_hint": "Activé : les cartes correspondantes sont mises en évidence, tandis que les autres informations de l’Atlas (Citadelles, itinéraires, etc.) restent visibles. Désactivé : seules les cartes correspondant à la recherche sont affichées."
 }
