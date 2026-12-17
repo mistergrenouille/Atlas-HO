@@ -875,8 +875,8 @@ namespace Atlas
                     bool searchHit = doSearch
                         && (!doTextSearch || NodeMatchesTerms(mapName, nd.ContentNames, searchList))
                         && MatchesFindContents(nd.ContentNames);
-                    if (doSearch && !searchHit)
-                        continue;
+                    // Find Maps is additive: keep normal Atlas nodes and independently enabled
+                    // route targets visible; only matching nodes receive the search route/highlight.
 
                     bool completed = nd.State == AtlasNodeState.CompletedBase;
                     bool available = nd.State == AtlasNodeState.AccessibleNow;
@@ -892,7 +892,7 @@ namespace Atlas
                     ContentRouteEntry contentEntry = null;
                     ContentGroupSettings contentGroup = null;
                     bool targetContent = !completed && MatchContentRoute(in nd, out contentEntry, out contentGroup);
-                    bool routeTarget = targetUnique || targetLineage || targetArbiter || targetContent || doSearch;
+                    bool routeTarget = targetUnique || targetLineage || targetArbiter || targetContent || searchHit;
 
                     // A predicted candidate keeps its label (candidates are usually fogged/not
                     // accessible, which the hide toggles would cull).
