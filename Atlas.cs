@@ -1164,8 +1164,44 @@ namespace Atlas
                         // The map is off-screen: its label is culled, but an enabled Target-farming
                         // entry still gets a pointer pinned to the screen edge in its direction, so the
                         // target can be found by scrolling towards it instead of sweeping the atlas.
-                        if (pointerRoute)
+                        // A single map can roll several selected Ancient modifiers. MatchContentRoute
+                        // intentionally returns only the first entry for its route line, but edge
+                        // pointers must represent every selected modifier independently.
+                        if (targetContent
+                            && string.Equals(contentGroup?.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)
+                            && Settings.ShowOffscreenContentPointer
+                            && routeReady && accessibleCameFrom != null)
+                        {
+                            int nodeHops = HopsFromAccessible(nd.GridPosition, accessibleCameFrom, accessibleSet);
+                            if (nodeHops >= 0)
+                            {
+                                foreach (var group in Settings.ContentGroups)
+                                {
+                                    if (!string.Equals(group.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)
+                                        || !group.DrawPaths || group.Contents is not { Count: > 0 })
+                                        continue;
+
+                                    foreach (var entry in group.Contents)
+                                    {
+                                        if (!entry.DrawPath || string.IsNullOrEmpty(entry.Match)
+                                            || !entry.Match.StartsWith(StatMatchPrefix, StringComparison.OrdinalIgnoreCase)
+                                            || !MatchModStat(entry.Match[StatMatchPrefix.Length..], in nd))
+                                            continue;
+
+                                        if (entry.MaxHops > 0 && nodeHops > entry.MaxHops)
+                                            continue;
+
+                                        offscreenPointers.Add((nodeCenter, nodeHops,
+                                            ContentEntryDisplayName(entry), entry.LineColor));
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                        else if (pointerRoute)
+                        {
                             offscreenPointers.Add((nodeCenter, pointerHops, pointerLabel, pointerColor));
+                        }
                         continue;
                     }
 
