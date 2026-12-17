@@ -572,9 +572,7 @@ namespace Atlas
                     .ToList();
             }
             bool wantContentRoute = Settings.ContentGroups is { Count: > 0 }
-                && Settings.ContentGroups.Any(g => g.Contents != null
-                    && g.Contents.Any(c => c.DrawPath
-                        && (string.Equals(g.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase) || g.DrawPaths)));
+                && Settings.ContentGroups.Any(g => g.DrawPaths && g.Contents.Any(c => c.DrawPath));
 
             // When every node state is hidden and nothing searches/routes to a node, no node is ever
             // drawn — so reading per-node data this frame would be wasted work. Skip the read + draw.
@@ -895,7 +893,8 @@ namespace Atlas
                     ContentRouteEntry contentEntry = null;
                     ContentGroupSettings contentGroup = null;
                     bool targetContent = !completed && MatchContentRoute(in nd, out contentEntry, out contentGroup);
-                    bool routeTarget = targetUnique || targetLineage || targetArbiter || targetContent || searchHit;
+                    bool targetFindContent = !completed && FindActive && MatchesFindContents(nd.ContentNames);
+                    bool routeTarget = targetUnique || targetLineage || targetArbiter || targetContent || targetFindContent || searchHit;
 
                     // A predicted candidate keeps its label (candidates are usually fogged/not
                     // accessible, which the hide toggles would cull).
@@ -975,7 +974,7 @@ namespace Atlas
                     // Routes to search hits / unique / lineage / arbiter maps — drawn even when the
                     // target is off-screen, so this happens before the visibility cull.
                     bool shouldDrawSearch = Settings.DrawLinesSearchQuery && searchHit
-                        && boundsSearch.Contains(new PointF(drawPosition.X, drawPosition.Y));
+                        && (targetFindContent || boundsSearch.Contains(new PointF(drawPosition.X, drawPosition.Y)));
                     // Off-screen pointer state: pointerRoute = this node is the target of an enabled
                     // Target-farming entry (its pointer is drawn after the pass, see DrawOffscreenPointers).
                     bool pointerRoute = false;
@@ -988,8 +987,8 @@ namespace Atlas
                         // Off-screen pointers are intentionally limited to Find Maps and the built-in
                         // Expedition Mods (Ancient modifiers) content group. Other content groups and
                         // Unique / Lineage / Arbiter routes keep their route lines without edge pointers.
-                        pointerRoute = contentRoute
-                            && string.Equals(contentGroup?.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)
+                        pointerRoute = (targetFindContent || (contentRoute
+                            && string.Equals(contentGroup?.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)))
                             && Settings.ShowOffscreenContentPointer;
                         uint lineColor = shouldDrawSearch ? SearchLineColor
                             : contentRoute ? ImGuiHelper.Color(contentEntry.LineColor)
@@ -1085,8 +1084,12 @@ namespace Atlas
                     Vector4 pointerColor = default;
                     if (pointerRoute)
                     {
-                        pointerLabel = ContentEntryDisplayName(contentEntry);
-                        pointerColor = contentEntry.LineColor;
+                        pointerLabel = targetFindContent
+                            ? string.Join(", ", nd.ContentNames.Where(n => Settings.FindContents.Contains(n, StringComparer.OrdinalIgnoreCase)))
+                            : ContentEntryDisplayName(contentEntry);
+                        pointerColor = targetFindContent
+                            ? ImGui.ColorConvertU32ToFloat4(SearchLineColor)
+                            : contentEntry.LineColor;
                     }
                     else if (searchHit && !completed && Settings.ShowOffscreenContentPointer)
                     {
@@ -1169,34 +1172,18 @@ namespace Atlas
                         // A single map can roll several selected Ancient modifiers. MatchContentRoute
                         // intentionally returns only the first entry for its route line, but edge
                         // pointers must represent every selected modifier independently.
-                        if (targetContent
-                            && string.Equals(contentGroup?.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)
-                            && Settings.ShowOffscreenContentPointer
+                        if (targetFindContent && Settings.ShowOffscreenContentPointer
                             && routeReady && accessibleCameFrom != null)
                         {
                             int nodeHops = HopsFromAccessible(nd.GridPosition, accessibleCameFrom, accessibleSet);
                             if (nodeHops >= 0)
                             {
-                                foreach (var candidateGroup in Settings.ContentGroups)
+                                foreach (var selectedContent in Settings.FindContents)
                                 {
-                                    if (!string.Equals(candidateGroup.Key, ExpeditionModsGroupKey, StringComparison.OrdinalIgnoreCase)
-                                        || !candidateGroup.DrawPaths || candidateGroup.Contents is not { Count: > 0 })
-                                        continue;
-
-                                    foreach (var entry in candidateGroup.Contents)
-                                    {
-                                        if (!entry.DrawPath || string.IsNullOrEmpty(entry.Match)
-                                            || !entry.Match.StartsWith(StatMatchPrefix, StringComparison.OrdinalIgnoreCase)
-                                            || !MatchModStat(entry.Match[StatMatchPrefix.Length..], in nd))
-                                            continue;
-
-                                        if (entry.MaxHops > 0 && nodeHops > entry.MaxHops)
-                                            continue;
-
-                                        offscreenPointers.Add((nodeCenter, nodeHops,
-                                            ContentEntryDisplayName(entry), entry.LineColor));
-                                    }
-                                    break;
+                                    if (nd.ContentNames is { Length: > 0 }
+                                        && nd.ContentNames.Contains(selectedContent, StringComparer.OrdinalIgnoreCase))
+                                        offscreenPointers.Add((nodeCenter, nodeHops, LocalizedName(selectedContent),
+                                            ImGui.ColorConvertU32ToFloat4(SearchLineColor)));
                                 }
                             }
                         }
