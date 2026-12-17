@@ -3018,7 +3018,7 @@ namespace Atlas
             // this today" choice. The off-screen markers ride on the same master switch.
             EnsureLockedGroup(ExpeditionModsGroupKey, ExpeditionModsGroupName, 1.5f,
                 System.Array.ConvertAll(BuiltInExpeditionMods, e => ("stat:" + e.Stat, e.Color, e.On, e.Hops)),
-                seedDrawPaths: false, legacy: null);
+                seedDrawPaths: true, legacy: null);
             EnsureLockedGroup(ExpeditionMapsGroupKey, "Expedition maps", 1.5f, ExpeditionMapTargets, seedDrawPaths: true, legacy);
             EnsureLockedGroup(CitadelGroupKey, "Citadels & Halls", 1.5f, CitadelTargets, seedDrawPaths: true, legacy);
             EnsureLockedGroup(UniqueGroupKey, "Unique maps", 1.5f, UniqueTargets, seedDrawPaths: true, legacy);
