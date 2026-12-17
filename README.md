@@ -37,7 +37,7 @@ GameHelper's plugin list and open the in-game Atlas (World) screen.
 
 ## Settings (highlights)
 
-- **Search Maps** — highlight and draw lines to matching maps (comma-separated).
+- **Find Maps** — search by map name or content; choose additive mode to keep other Atlas overlays visible, or exclusive mode to show only matching maps.
 - **Draw Lines Settings** — route lines through nodes (A\*), and to citadels / towers / search hits.
 - **Hide Completed Maps** / **Hide Not Accessible Maps** — filter nodes by state.
 - **Show Biome Border** — colour each node's border by biome.
