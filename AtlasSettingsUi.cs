@@ -92,7 +92,7 @@
 
         private bool FindActive => Settings.FindContents is { Count: > 0 };
 
-        // A node matches the content selection when it carries EVERY selected content (chips narrow).
+        // A node matches the content selection when it carries ANY selected content (each chip is an independent target).
         private bool MatchesFindContents(string[] contentNames)
         {
             if (!FindActive)
@@ -100,9 +100,9 @@
             if (contentNames is not { Length: > 0 })
                 return false;
             foreach (var want in Settings.FindContents)
-                if (Array.IndexOf(contentNames, want) < 0)
-                    return false;
-            return true;
+                if (Array.IndexOf(contentNames, want) >= 0)
+                    return true;
+            return false;
         }
 
         // Real content names only: the node data also yields placeholders the picker must not list —
@@ -565,13 +565,6 @@
                 if (ImGui.BeginTabItem(this.Loc.Title("atlas.tab.expedition", "Expedition", "atlas_tab_expedition")))
                 {
                     DrawLockedGroups(ExpeditionMapsGroupKey);
-                    ImGui.EndTabItem();
-                }
-                if (ImGui.BeginTabItem(this.Loc.Title("atlas.tab.ancient", "Ancient modifiers", "atlas_tab_ancient")))
-                {
-                    DrawLockedGroups(ExpeditionModsGroupKey);
-                    ImGui.Checkbox(this.L("atlas.hide_sea_without_mod", "Hide sea maps without a selected Ancient modifier"), ref Settings.HideSeaMapsWithoutMod);
-                    Hint("atlas.hide_sea_without_mod_hint", "While any Ancient modifier is selected, Ocean maps that don't carry one get no label.");
                     ImGui.EndTabItem();
                 }
                 if (ImGui.BeginTabItem(this.Loc.Title("atlas.tab.citadels", "Citadels & Halls", "atlas_tab_citadels")))
